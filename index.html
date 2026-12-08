@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Snakes & Ladders — 5-Player Edition</title>
+  <title>Snakes &amp; Ladders - Custom Board Game</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,18 +11,16 @@
   <style>
     body {
       font-family: 'Inter', sans-serif;
-      background: radial-gradient(circle at top left, #eef2ff 0%, #f8fafc 45%, #fef3c7 100%);
+      background: radial-gradient(circle at top, #fef9c3 0%, #e0e7ff 50%, #f1f5f9 100%);
       min-height: 100vh;
     }
     h1, h2, h3, .font-display {
       font-family: 'Fredoka', sans-serif;
     }
-
-    /* Smooth token movement transitions */
     .player-token {
-      transition: left 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
-                  top 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
-                  transform 0.25s ease;
+      transition: left 0.24s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  top 0.24s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  transform 0.2s ease;
       transform: translate(-50%, -50%);
     }
     .player-token.gliding {
@@ -36,27 +34,50 @@
     }
     @keyframes tokenPulse {
       0%, 100% { transform: translate(-50%, -50%) scale(1.12); }
-      50% { transform: translate(-50%, -50%) scale(1.26); }
+      50% { transform: translate(-50%, -50%) scale(1.24); }
     }
 
-    /* 3D Dice styling & shake animation */
-    .dice-box {
+    /* Center-Board 3D Dice Container */
+    #center-dice-overlay {
+      display: none;
+    }
+    #center-dice-overlay.active {
+      display: flex;
+    }
+    .cube-scene {
+      width: 120px;
+      height: 120px;
       perspective: 600px;
+      margin: 12px auto;
     }
-    .dice-face {
-      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
-      box-shadow: 0 10px 20px -5px rgba(79, 70, 229, 0.35), inset 0 2px 4px rgba(255, 255, 255, 0.9);
+    .cube-3d {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      will-change: transform;
     }
-    .dice-rolling {
-      animation: diceShake 0.45s infinite linear;
+    .cube-face {
+      position: absolute;
+      width: 120px;
+      height: 120px;
+      background: linear-gradient(145deg, #ffffff, #e0e7ff);
+      border: 3px solid #818cf8;
+      border-radius: 20px;
+      box-shadow: inset 0 0 14px rgba(99, 102, 241, 0.25);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      padding: 16px;
+      place-items: center;
+      backface-visibility: visible;
     }
-    @keyframes diceShake {
-      0% { transform: rotate(0deg) scale(1.06); }
-      25% { transform: rotate(-16deg) scale(1.12); }
-      50% { transform: rotate(14deg) scale(1.06); }
-      75% { transform: rotate(-10deg) scale(1.12); }
-      100% { transform: rotate(0deg) scale(1.06); }
-    }
+    .cube-face-1 { transform: rotateY(0deg) translateZ(60px); }
+    .cube-face-2 { transform: rotateY(90deg) translateZ(60px); }
+    .cube-face-3 { transform: rotateX(90deg) translateZ(60px); }
+    .cube-face-4 { transform: rotateX(-90deg) translateZ(60px); }
+    .cube-face-5 { transform: rotateY(-90deg) translateZ(60px); }
+    .cube-face-6 { transform: rotateY(180deg) translateZ(60px); }
 
     /* Coin flip animation for Tile 76 */
     @keyframes coinSpin {
@@ -104,6 +125,9 @@
       </button>
       <button id="toggle-sound-btn" type="button" class="px-3 py-2 rounded-xl text-xs font-bold bg-white border border-slate-200 shadow-sm hover:bg-slate-50 text-slate-700 flex items-center gap-1.5 transition">
         <span id="sound-icon">🔊</span> <span class="hidden sm:inline" id="sound-label">Sound ON</span>
+      </button>
+      <button id="toggle-fullscreen-btn" type="button" class="px-3 py-2 rounded-xl text-xs font-bold bg-white border border-slate-200 shadow-sm hover:bg-slate-50 text-slate-700 flex items-center gap-1.5 transition">
+        <span id="fullscreen-icon">⛶</span> <span id="fullscreen-label">Fullscreen</span>
       </button>
       <button id="open-setup-btn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">
         ⚙️ Players / New Game
@@ -382,66 +406,86 @@
     </div>
   </div>
 
-  <!-- Pre-Turn Museum Quiz Modal -->
-  <div id="quiz-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/75 backdrop-blur-sm p-3 sm:p-4">
-    <div class="bg-white w-full max-w-lg rounded-3xl p-4 sm:p-6 shadow-2xl border-2 border-indigo-200 max-h-[92vh] overflow-y-auto custom-scroll">
-      <div class="flex items-center justify-between gap-2 mb-3">
-        <div class="flex items-center gap-2">
-          <span id="quiz-player-badge" class="w-8 h-8 rounded-xl bg-rose-500 text-white flex items-center justify-center text-base shadow-sm">🦁</span>
+  <!-- Pre-Turn Museum Quiz Modal (Full-Screen Classroom Display) -->
+  <!-- Pre-Turn Museum Quiz Modal (Fits cleanly in 100vh with no vertical scrolling) -->
+  <div id="quiz-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/90 backdrop-blur-md p-2 sm:p-4 overflow-hidden">
+    <div class="bg-white w-full h-full max-w-6xl max-h-[95vh] rounded-3xl p-4 sm:p-6 shadow-2xl border-4 border-indigo-300 flex flex-col justify-between overflow-hidden">
+      <!-- Top Header -->
+      <div class="flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2.5 sm:gap-3">
+          <span id="quiz-player-badge" class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-rose-500 text-white flex items-center justify-center text-xl sm:text-2xl shadow-md">🦁</span>
           <div>
-            <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-600 block">Turn Challenge</span>
-            <h3 id="quiz-player-title" class="text-sm sm:text-base font-bold text-slate-900 leading-tight">Red Lion's Question</h3>
+            <span class="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-indigo-600 block">Turn Challenge</span>
+            <h3 id="quiz-player-title" class="text-lg sm:text-2xl font-bold text-slate-900 leading-tight">Group 1's Question</h3>
           </div>
         </div>
-        <span id="quiz-type-pill" class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold border border-indigo-100">
+        <span id="quiz-type-pill" class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs sm:text-sm font-extrabold border-2 border-indigo-200">
           🏛️ Exhibit Challenge
         </span>
       </div>
 
       <!-- Prompt -->
-      <h2 id="quiz-question-text" class="text-lg sm:text-xl font-bold text-slate-900 mb-3 leading-snug">
+      <h2 id="quiz-question-text" class="text-xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 my-1 leading-tight text-center shrink-0">
         Which museum does this exhibit belong to?
       </h2>
 
-      <!-- Exhibit Image Frame (Used for Type 1 Questions) -->
-      <div id="quiz-exhibit-frame" class="mb-4 rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 flex flex-col items-center">
+      <!-- Exhibit Image Frame (Used for Type 1 Questions - ~Half Screen Height) -->
+      <div id="quiz-exhibit-frame" class="my-1 rounded-2xl overflow-hidden bg-slate-100 border-2 border-slate-200 flex flex-col items-center w-full max-w-4xl mx-auto shadow-sm shrink-0">
         <img
           id="quiz-exhibit-img"
           src=""
           alt="Museum Exhibit"
-          class="w-full h-44 sm:h-52 object-contain bg-slate-900/5"
+          class="w-full h-[42vh] sm:h-[46vh] object-contain p-2 bg-slate-100"
         />
-        <div class="w-full px-3 py-2 bg-slate-50 border-t border-slate-200/80 flex items-center justify-between">
-          <span id="quiz-exhibit-title" class="font-bold text-xs sm:text-sm text-slate-800">Exhibit Name</span>
-          <span class="text-[11px] font-medium text-slate-400">Identify the Museum</span>
+        <div class="w-full px-4 py-1.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between shrink-0">
+          <span id="quiz-exhibit-title" class="font-extrabold text-base sm:text-xl text-slate-900">Exhibit Name</span>
+          <span class="text-xs sm:text-sm font-bold text-slate-500">Identify the Museum</span>
         </div>
       </div>
 
-      <!-- 4 Multiple Choice Options (Text cards for Exhibit Qs, Photo+Label cards for City/Country Qs) -->
-      <div id="quiz-options-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3">
+      <!-- 4 Multiple Choice Options (Sized to fit viewport without scrolling) -->
+      <div id="quiz-options-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 my-1 w-full max-w-5xl mx-auto shrink-0">
         <!-- Options injected dynamically -->
       </div>
 
-      <!-- Sort Exhibits to Museums Mini-Game Container (Used for Type 3 Questions) -->
-      <div id="quiz-sort-container" class="hidden space-y-3 mb-3">
+      <!-- Sort Exhibits to Museums Mini-Game Container (Sized to fit viewport without scrolling) -->
+      <div id="quiz-sort-container" class="hidden flex-1 min-h-0 flex flex-col justify-center gap-2.5 my-1 w-full max-w-5xl mx-auto">
         <div>
-          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1.5">1. Tap an exhibit card to select it:</span>
-          <div id="sort-exhibits-tray" class="grid grid-cols-3 gap-2">
+          <span class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-500 block mb-1.5">1. Tap an exhibit card to select it:</span>
+          <div id="sort-exhibits-tray" class="grid grid-cols-3 gap-2.5 sm:gap-3.5">
             <!-- 3 Exhibit cards injected dynamically -->
           </div>
         </div>
         <div>
-          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1.5">2. Tap the museum where it belongs:</span>
-          <div id="sort-museums-bins" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <span class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-500 block mb-1.5">2. Tap the museum where it belongs:</span>
+          <div id="sort-museums-bins" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-4">
             <!-- 2 Museum sorting bins injected dynamically -->
           </div>
         </div>
       </div>
 
       <!-- Feedback Banner -->
-      <div id="quiz-feedback" class="min-h-[28px] text-center text-xs sm:text-sm font-bold text-slate-500">
+      <div id="quiz-feedback" class="pt-2 border-t border-slate-100 text-center text-base sm:text-xl lg:text-2xl font-extrabold text-slate-600 shrink-0">
         Answer correctly to unlock your dice roll!
       </div>
+    </div>
+  </div>
+
+  <!-- Top-Level Center-Screen 3D Dice Roll Overlay (Outside overflow-hidden containers) -->
+  <div id="center-dice-overlay" class="fixed inset-0 z-[9999] items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white px-8 py-6 rounded-3xl shadow-2xl border-4 border-indigo-400 flex flex-col items-center min-w-[240px]">
+      <span id="center-dice-player" class="text-xs font-extrabold uppercase tracking-wider text-indigo-600 mb-1">Group 1 Rolling...</span>
+      <div class="cube-scene">
+        <div id="center-3d-cube" class="cube-3d">
+          <div class="cube-face cube-face-1" data-face="1"></div>
+          <div class="cube-face cube-face-2" data-face="2"></div>
+          <div class="cube-face cube-face-3" data-face="3"></div>
+          <div class="cube-face cube-face-4" data-face="4"></div>
+          <div class="cube-face cube-face-5" data-face="5"></div>
+          <div class="cube-face cube-face-6" data-face="6"></div>
+        </div>
+      </div>
+      <span id="center-dice-result" class="mt-2 font-display font-bold text-xl text-slate-900">Rolling...</span>
     </div>
   </div>
 
@@ -470,77 +514,104 @@
 
     // 5 Distinct Player Color Themes & Token Icons
     const PLAYER_THEMES = [
-      { id: 0, name: 'Red Lion', bg: 'bg-rose-500', hex: '#ef4444', ring: 'ring-rose-300', badge: 'bg-rose-100 text-rose-800', emoji: '🦁' },
-      { id: 1, name: 'Blue Shark', bg: 'bg-blue-500', hex: '#3b82f6', ring: 'ring-blue-300', badge: 'bg-blue-100 text-blue-800', emoji: '🦈' },
-      { id: 2, name: 'Green Frog', bg: 'bg-emerald-500', hex: '#22c55e', ring: 'ring-emerald-300', badge: 'bg-emerald-100 text-emerald-800', emoji: '🐸' },
-      { id: 3, name: 'Gold Star', bg: 'bg-amber-500', hex: '#eab308', ring: 'ring-amber-300', badge: 'bg-amber-100 text-amber-800', emoji: '⭐' },
-      { id: 4, name: 'Purple Crown', bg: 'bg-purple-600', hex: '#a855f7', ring: 'ring-purple-300', badge: 'bg-purple-100 text-purple-800', emoji: '👑' }
+      { id: 0, name: 'Group 1', bg: 'bg-rose-500', hex: '#ef4444', ring: 'ring-rose-300', badge: 'bg-rose-100 text-rose-800', emoji: '🦁' },
+      { id: 1, name: 'Group 2', bg: 'bg-blue-500', hex: '#3b82f6', ring: 'ring-blue-300', badge: 'bg-blue-100 text-blue-800', emoji: '🦈' },
+      { id: 2, name: 'Group 3', bg: 'bg-emerald-500', hex: '#22c55e', ring: 'ring-emerald-300', badge: 'bg-emerald-100 text-emerald-800', emoji: '🐸' },
+      { id: 3, name: 'Group 4', bg: 'bg-amber-500', hex: '#eab308', ring: 'ring-amber-300', badge: 'bg-amber-100 text-amber-800', emoji: '⭐' },
+      { id: 4, name: 'Group 5', bg: 'bg-purple-600', hex: '#a855f7', ring: 'ring-purple-300', badge: 'bg-purple-100 text-purple-800', emoji: '👑' }
     ];
 
-    // 9 Museums (with Student Bingo Card Museum Images)
+    // 9 Museums (with Student Bingo Card Museum Images & Coordinated Color Themes)
     const MUSEUMS = [
       {
         id: 'npm',
         name: 'National Palace Museum',
         location: 'Taipei, Taiwan',
+        textColor: 'text-emerald-700',
+        pillBg: 'bg-emerald-50 border-emerald-300',
         image: 'https://daniellacnunez-collab.github.io/museums/national%20palace%20museum.JPG'
       },
       {
         id: 'chimei',
         name: 'Chimei Museum',
         location: 'Tainan, Taiwan',
+        textColor: 'text-purple-700',
+        pillBg: 'bg-purple-50 border-purple-300',
         image: 'https://daniellacnunez-collab.github.io/museums/chimei%20museum.JPG'
       },
       {
         id: 'gold',
         name: 'Gold Museum',
         location: 'New Taipei City, Taiwan',
+        textColor: 'text-amber-700',
+        pillBg: 'bg-amber-50 border-amber-300',
         image: 'https://daniellacnunez-collab.github.io/museums/gold%20museum.JPG'
       },
       {
         id: 'marine',
         name: 'Marine Biology Museum',
         location: 'Pingtung, Taiwan',
+        textColor: 'text-cyan-700',
+        pillBg: 'bg-cyan-50 border-cyan-300',
         image: 'https://daniellacnunez-collab.github.io/museums/marine%20biology%20museum.JPG'
       },
       {
         id: 'british',
         name: 'British Museum',
         location: 'London, UK',
+        textColor: 'text-rose-700',
+        pillBg: 'bg-rose-50 border-rose-300',
         image: 'https://daniellacnunez-collab.github.io/museums/british%20museum.JPG'
       },
       {
         id: 'louvre',
         name: 'Louvre Museum',
         location: 'Paris, France',
+        textColor: 'text-blue-700',
+        pillBg: 'bg-blue-50 border-blue-300',
         image: 'https://daniellacnunez-collab.github.io/museums/louvre%20museum.JPG'
       },
       {
         id: 'egyptian',
         name: 'Egyptian Museum',
         location: 'Cairo / Giza, Egypt',
+        textColor: 'text-orange-700',
+        pillBg: 'bg-orange-50 border-orange-300',
         image: 'https://daniellacnunez-collab.github.io/museums/egyptian%20museum.JPG'
       },
       {
         id: 'vatican',
         name: 'Vatican Museums',
         location: 'Vatican City',
+        textColor: 'text-yellow-700',
+        pillBg: 'bg-yellow-50 border-yellow-300',
         image: 'https://daniellacnunez-collab.github.io/museums/vatican%20museums.JPG'
       },
       {
         id: 'met',
         name: 'The Met',
         location: 'New York, USA',
+        textColor: 'text-indigo-700',
+        pillBg: 'bg-indigo-50 border-indigo-300',
         image: 'https://daniellacnunez-collab.github.io/museums/the%20met.JPG'
       }
     ];
+
+    // Highlight classroom keywords (belong to, museum, exhibit, sort) in distinct colors
+    function highlightKeywords(text) {
+      return text
+        .replace(/\b(belong(?:s)? to)\b/gi, '<span class="text-rose-600 underline decoration-rose-300 decoration-2 underline-offset-4">$1</span>')
+        .replace(/\b(museum(?:s)?)\b/gi, '<span class="text-indigo-600">$1</span>')
+        .replace(/\b(exhibit(?:s)?)\b/gi, '<span class="text-amber-600">$1</span>')
+        .replace(/\b(sort(?:ed)?)\b/gi, '<span class="text-emerald-600">$1</span>');
+    }
 
     // 21 Exhibits mapped to their Museums
     const EXHIBITS = [
       { title: 'Jadeite Cabbage', museumId: 'npm', displayMuseum: 'National Palace Museum', image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRq_6BmshCB6mM45CDPRcyuAPL-j2OyEH2lTao6C95mHnGzdCqvoYcvZSOe&s=10' },
       { title: 'Meat-Shaped Stone', museumId: 'npm', displayMuseum: 'National Palace Museum', image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTTWdr53nhOQt4lUfNJykCU-8szZ9SR4kcrX4SaqHglPA&s=10' },
       { title: 'Mao Gong Ding', museumId: 'npm', displayMuseum: 'National Palace Museum', image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRxTSHe7xa4tLQQoDt_LVtjnMCvZuMOoeQSHMav1Z4n21vct5q6guS74-0&s=10' },
-      { title: 'Mona Lisa', museumId: 'louvre', displayMuseum: 'Louvre Museum', image: 'https://cdn.britannica.com/87/2087-050-8B2A01CD/Mona-Lisa-oil-wood-panel-Leonardo-da.jpg' },
+      { title: 'Mona Lisa', museumId: 'louvre', displayMuseum: 'Louvre Museum', image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQwuw2qf6OZxilpbfuowh2XVwDQg14--uCu_lPl7qtXIWi8bGywlLKJnrEx51vOR2IvmuzTczAjgS6IJ7IGnwikwkJkMODMRvkXU7QPizE&s=10' },
       { title: 'Winged Victory of Samothrace', museumId: 'louvre', displayMuseum: 'Louvre Museum', image: 'https://www.worldhistory.org/img/r/p/1500x1500/5287.jpg' },
       { title: 'Venus de Milo', museumId: 'louvre', displayMuseum: 'Louvre Museum', image: 'https://cdn.britannica.com/02/222202-050-40E1A83B/Statue-of-Venus-de-Milo-Louvre-Paris-France.jpg' },
       { title: 'Rosetta Stone', museumId: 'british', displayMuseum: 'British Museum', image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR2Ahyr_DDWOPc2nTBUtfAKIgd_ozllQD8rspRHMU3I_w&s=10' },
@@ -570,12 +641,11 @@
       showGridOverlay: true,
       showConnectors: false,
       exactRoll: true,
-      bonusOnSix: true,
+      bonusOnSix: false,
       diceMode: 'virtual', // 'virtual' | 'physical'
       tile76Mode: 'coinflip', // 'coinflip' | 'ladder' | 'snake'
       setupCount: 5,
       calibration: { top: 0, bottom: 0, left: 0, right: 0 },
-      questionSolvedThisTurn: false,
       quizOpen: false
     };
 
@@ -751,6 +821,85 @@
         }
         diceEl.appendChild(cell);
       }
+    }
+
+    // Build the 6 faces of the Center-Screen 3D Cube
+    function initCenter3DCube() {
+      document.querySelectorAll('#center-3d-cube .cube-face').forEach(faceEl => {
+        const val = Number(faceEl.dataset.face);
+        const activeIndices = DICE_PIP_MAP[val] || [4];
+        faceEl.innerHTML = '';
+        for (let i = 0; i < 9; i++) {
+          const pip = document.createElement('span');
+          if (activeIndices.includes(i)) {
+            const isRed = (val === 1 || val === 4);
+            pip.className = `w-5 h-5 rounded-full ${isRed ? 'bg-rose-500' : 'bg-indigo-950'} shadow-inner`;
+          } else {
+            pip.className = 'w-5 h-5';
+          }
+          faceEl.appendChild(pip);
+        }
+      });
+    }
+
+    // Exact 3D rotations to bring each face (1..6) directly to the front
+    const CUBE_FACE_ROTATIONS = {
+      1: { x: 0, y: 0 },
+      2: { x: 0, y: -90 },
+      3: { x: -90, y: 0 },
+      4: { x: 90, y: 0 },
+      5: { x: 0, y: 90 },
+      6: { x: 0, y: 180 }
+    };
+
+    // Animate the 3D Cube right in the middle of the screen on EVERY roll (including Roll #1)
+    function rollCenter3DDice(player, finalRoll, isPhysical = false) {
+      return new Promise(resolve => {
+        const overlay = document.getElementById('center-dice-overlay');
+        const cube = document.getElementById('center-3d-cube');
+        const playerLabel = document.getElementById('center-dice-player');
+        const resultLabel = document.getElementById('center-dice-result');
+
+        playerLabel.textContent = `${player.theme.emoji} ${player.name}`;
+        resultLabel.textContent = isPhysical ? `Physical Dice: ${finalRoll}` : 'Rolling 3D Dice...';
+
+        // Show top-level overlay immediately
+        overlay.classList.add('active');
+
+        const target = CUBE_FACE_ROTATIONS[finalRoll] || { x: 0, y: 0 };
+        const endX = target.x + 720;
+        const endY = target.y + 1080;
+        const duration = isPhysical ? 650 : 950;
+        const startTime = performance.now();
+
+        function step3D(now) {
+          const elapsed = now - startTime;
+          const t = Math.min(1, elapsed / duration);
+          const ease = 1 - Math.pow(1 - t, 3);
+
+          const curX = endX * ease;
+          const curY = endY * ease;
+          const curZ = 360 * (1 - ease);
+          const scale = 1 + Math.sin(t * Math.PI) * 0.22;
+
+          cube.style.transform = `scale(${scale}) rotateX(${curX}deg) rotateY(${curY}deg) rotateZ(${curZ}deg)`;
+
+          if (t < 1) {
+            requestAnimationFrame(step3D);
+          } else {
+            cube.style.transform = `scale(1) rotateX(${target.x}deg) rotateY(${target.y}deg) rotateZ(0deg)`;
+            resultLabel.textContent = isPhysical ? `Physical Roll: ${finalRoll}!` : `Rolled ${finalRoll}!`;
+            playTone(620, 'triangle', 0.14, 0, 0.15);
+
+            setTimeout(() => {
+              overlay.classList.remove('active');
+              resolve();
+            }, 1000);
+          }
+        }
+
+        requestAnimationFrame(step3D);
+      });
     }
 
     // Build Kid-Friendly 1-6 Physical Dice Keypad Buttons
@@ -1069,249 +1218,244 @@
       return wonLadder ? { type: 'ladder', dest: 97 } : { type: 'snake', dest: 30 };
     }
 
-    // Prompt Pre-Turn Museum Question (Type 1: Exhibit -> Museum, Type 2: City, Country -> Museum, Type 3: Sort Exhibits -> Museums)
-    function promptTurnQuestion(player, pendingManualRoll = null) {
-      if (state.quizOpen) return;
-      state.quizOpen = true;
+    // Prompt Pre-Move Museum Question (Resolves a Promise once answered correctly)
+    function promptTurnQuestion(player, rolledNumber) {
+      return new Promise(resolve => {
+        if (state.quizOpen) {
+          resolve();
+          return;
+        }
+        state.quizOpen = true;
 
-      const modal = document.getElementById('quiz-modal');
-      const badge = document.getElementById('quiz-player-badge');
-      const titleEl = document.getElementById('quiz-player-title');
-      const pillEl = document.getElementById('quiz-type-pill');
-      const qTextEl = document.getElementById('quiz-question-text');
-      const exhibitFrame = document.getElementById('quiz-exhibit-frame');
-      const exhibitImg = document.getElementById('quiz-exhibit-img');
-      const exhibitTitle = document.getElementById('quiz-exhibit-title');
-      const optionsGrid = document.getElementById('quiz-options-grid');
-      const sortContainer = document.getElementById('quiz-sort-container');
-      const feedbackEl = document.getElementById('quiz-feedback');
+        const modal = document.getElementById('quiz-modal');
+        const badge = document.getElementById('quiz-player-badge');
+        const titleEl = document.getElementById('quiz-player-title');
+        const pillEl = document.getElementById('quiz-type-pill');
+        const qTextEl = document.getElementById('quiz-question-text');
+        const exhibitFrame = document.getElementById('quiz-exhibit-frame');
+        const exhibitImg = document.getElementById('quiz-exhibit-img');
+        const exhibitTitle = document.getElementById('quiz-exhibit-title');
+        const optionsGrid = document.getElementById('quiz-options-grid');
+        const sortContainer = document.getElementById('quiz-sort-container');
+        const feedbackEl = document.getElementById('quiz-feedback');
 
-      badge.className = `w-8 h-8 rounded-xl ${player.theme.bg} text-white flex items-center justify-center text-base shadow-sm`;
-      badge.textContent = player.theme.emoji;
-      titleEl.textContent = `${player.name}'s Turn Question`;
-      feedbackEl.className = 'min-h-[28px] text-center text-xs sm:text-sm font-bold text-slate-500';
-      feedbackEl.textContent = 'Pick the right museum to unlock your turn!';
-      optionsGrid.innerHTML = '';
-      optionsGrid.classList.remove('hidden');
-      sortContainer.classList.add('hidden');
+        badge.className = `w-10 h-10 sm:w-12 sm:h-12 rounded-2xl ${player.theme.bg} text-white flex items-center justify-center text-xl sm:text-2xl shadow-md`;
+        badge.textContent = player.theme.emoji;
+        titleEl.textContent = `${player.name} rolled a ${rolledNumber}!`;
+        feedbackEl.className = 'pt-2 border-t border-slate-100 text-center text-base sm:text-xl lg:text-2xl font-extrabold text-slate-600 shrink-0';
+        feedbackEl.textContent = `Answer correctly to move ${rolledNumber} square${rolledNumber > 1 ? 's' : ''}!`;
+        optionsGrid.innerHTML = '';
+        optionsGrid.classList.remove('hidden');
+        sortContainer.classList.add('hidden');
+        sortContainer.classList.remove('flex');
 
-      const rollType = Math.random();
-      const questionMode = rollType < 0.4 ? 'exhibit' : (rollType < 0.7 ? 'location' : 'sort');
+        const rollType = Math.random();
+        const questionMode = rollType < 0.4 ? 'exhibit' : (rollType < 0.7 ? 'location' : 'sort');
 
-      if (questionMode === 'sort') {
-        pillEl.textContent = '🗂️ Sort Challenge';
-        qTextEl.textContent = 'Sort each exhibit into its matching museum!';
-        exhibitFrame.classList.add('hidden');
-        optionsGrid.classList.add('hidden');
-        sortContainer.classList.remove('hidden');
-        feedbackEl.textContent = 'Tap an exhibit, then tap its matching museum bin!';
+        if (questionMode === 'sort') {
+          pillEl.textContent = '🗂️ Sort Challenge';
+          qTextEl.innerHTML = highlightKeywords('Sort each exhibit into its matching museum!');
+          exhibitFrame.classList.add('hidden');
+          optionsGrid.classList.add('hidden');
+          sortContainer.classList.remove('hidden');
+          sortContainer.classList.add('flex');
+          feedbackEl.innerHTML = highlightKeywords(`Tap an exhibit, then tap its museum to move ${rolledNumber}!`);
 
-        const chosenMuseums = shuffleArray(MUSEUMS).slice(0, 2);
-        const museumA = chosenMuseums[0];
-        const museumB = chosenMuseums[1];
+          const chosenMuseums = shuffleArray(MUSEUMS).slice(0, 2);
+          const museumA = chosenMuseums[0];
+          const museumB = chosenMuseums[1];
 
-        const poolA = shuffleArray(EXHIBITS.filter(e => e.museumId === museumA.id));
-        const poolB = shuffleArray(EXHIBITS.filter(e => e.museumId === museumB.id));
-        const sortItems = shuffleArray([
-          poolA[0],
-          poolB[0],
-          poolA[1] || poolB[1]
-        ].filter(Boolean)).map((ex, idx) => ({ ...ex, uid: idx, sorted: false }));
+          const poolA = shuffleArray(EXHIBITS.filter(e => e.museumId === museumA.id));
+          const poolB = shuffleArray(EXHIBITS.filter(e => e.museumId === museumB.id));
+          const sortItems = shuffleArray([
+            poolA[0],
+            poolB[0],
+            poolA[1] || poolB[1]
+          ].filter(Boolean)).map((ex, idx) => ({ ...ex, uid: idx, sorted: false }));
 
-        let selectedUid = sortItems[0].uid;
-        const trayEl = document.getElementById('sort-exhibits-tray');
-        const binsEl = document.getElementById('sort-museums-bins');
+          let selectedUid = sortItems[0].uid;
+          const trayEl = document.getElementById('sort-exhibits-tray');
+          const binsEl = document.getElementById('sort-museums-bins');
 
-        const renderSortBoard = () => {
-          trayEl.innerHTML = '';
-          sortItems.forEach(item => {
-            const card = document.createElement('button');
-            card.type = 'button';
-            card.disabled = item.sorted;
-            const isSelected = !item.sorted && item.uid === selectedUid;
-            card.className = item.sorted
-              ? 'p-2 rounded-2xl border-2 border-emerald-400 bg-emerald-50/70 opacity-60 flex flex-col items-center text-center'
-              : isSelected
-                ? 'p-2 rounded-2xl border-2 border-indigo-600 bg-indigo-50 ring-2 ring-indigo-300 shadow-md flex flex-col items-center text-center transition'
-                : 'p-2 rounded-2xl border-2 border-slate-200 bg-white hover:border-indigo-400 flex flex-col items-center text-center transition';
+          const renderSortBoard = () => {
+            trayEl.innerHTML = '';
+            sortItems.forEach(item => {
+              const card = document.createElement('button');
+              card.type = 'button';
+              card.disabled = item.sorted;
+              const isSelected = !item.sorted && item.uid === selectedUid;
+              card.className = item.sorted
+                ? 'p-2 sm:p-2.5 rounded-2xl border-3 border-emerald-400 bg-emerald-50/70 opacity-60 flex flex-col items-center text-center'
+                : isSelected
+                  ? 'p-2 sm:p-2.5 rounded-2xl border-4 border-indigo-600 bg-indigo-50 ring-2 ring-indigo-300 shadow-md flex flex-col items-center text-center transition'
+                  : 'p-2 sm:p-2.5 rounded-2xl border-2 border-slate-200 bg-white hover:border-indigo-400 flex flex-col items-center text-center transition';
 
-            card.innerHTML = `
-              <img src="${item.image}" alt="${item.title}" onerror="this.src='https://placehold.co/160x120/e2e8f0/334155?text=🖼️'" class="w-full h-14 sm:h-16 rounded-xl object-cover mb-1.5 bg-slate-100" />
-              <span class="font-bold text-[11px] leading-tight text-slate-800 line-clamp-2">${item.sorted ? '✅ ' : ''}${item.title}</span>
-            `;
-            card.addEventListener('click', () => {
-              selectedUid = item.uid;
-              renderSortBoard();
-            });
-            trayEl.appendChild(card);
-          });
-
-          binsEl.innerHTML = '';
-          chosenMuseums.forEach(museum => {
-            const matchedItems = sortItems.filter(it => it.sorted && it.museumId === museum.id);
-            const bin = document.createElement('button');
-            bin.type = 'button';
-            bin.className = 'p-2.5 rounded-2xl border-2 border-dashed border-indigo-300 hover:border-indigo-600 bg-slate-50 hover:bg-indigo-50/50 text-left flex flex-col justify-between transition shadow-sm';
-            bin.innerHTML = `
-              <div class="flex items-center gap-2 mb-2">
-                <img src="${museum.image}" alt="${museum.name}" onerror="this.src='https://placehold.co/100x100/e2e8f0/334155?text=🏛️'" class="w-10 h-10 rounded-xl object-cover shrink-0 border border-slate-200" />
-                <div class="min-w-0">
-                  <div class="font-bold text-xs sm:text-sm text-slate-900 leading-tight">${museum.name}</div>
-                  <div class="text-[10px] text-slate-500 truncate">${museum.location}</div>
-                </div>
-              </div>
-              <div class="flex flex-wrap gap-1 min-h-[22px]">
-                ${matchedItems.length
-                  ? matchedItems.map(m => `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">✅ ${m.title}</span>`).join('')
-                  : '<span class="text-[10px] font-semibold text-indigo-500">Tap here to place selected exhibit</span>'}
-              </div>
-            `;
-
-            bin.addEventListener('click', async () => {
-              const activeItem = sortItems.find(it => it.uid === selectedUid && !it.sorted);
-              if (!activeItem) return;
-
-              if (activeItem.museumId === museum.id) {
-                activeItem.sorted = true;
-                playTone(587.33, 'triangle', 0.12, 0, 0.14);
-                const nextUnsorted = sortItems.find(it => !it.sorted);
-                selectedUid = nextUnsorted ? nextUnsorted.uid : null;
+              card.innerHTML = `
+                <img src="${item.image}" alt="${item.title}" onerror="this.src='https://placehold.co/320x240/e2e8f0/334155?text=🖼️'" class="w-full h-[22vh] sm:h-[26vh] rounded-xl object-contain p-1 mb-1.5 bg-slate-100" />
+                <span class="font-extrabold text-xs sm:text-base lg:text-lg leading-tight text-slate-900 line-clamp-1">${item.sorted ? '✅ ' : ''}${item.title}</span>
+              `;
+              card.addEventListener('click', () => {
+                selectedUid = item.uid;
                 renderSortBoard();
-
-                if (!nextUnsorted) {
-                  feedbackEl.className = 'min-h-[28px] text-center text-xs sm:text-sm font-bold text-emerald-600';
-                  feedbackEl.textContent = '✅ All exhibits sorted! Unlocking your roll...';
-                  playTone(783.99, 'triangle', 0.2, 0.08, 0.16);
-                  await sleep(750);
-                  modal.classList.add('hidden');
-                  modal.classList.remove('flex');
-                  state.quizOpen = false;
-                  state.questionSolvedThisTurn = true;
-                  updateUI();
-                  handleTurn(pendingManualRoll);
-                } else {
-                  feedbackEl.className = 'min-h-[28px] text-center text-xs sm:text-sm font-bold text-emerald-600';
-                  feedbackEl.textContent = `✅ Great! ${activeItem.title} belongs to ${museum.name}!`;
-                }
-              } else {
-                feedbackEl.className = 'min-h-[28px] text-center text-xs sm:text-sm font-bold text-rose-600';
-                feedbackEl.textContent = `❌ ${activeItem.title} isn't in ${museum.name} — try the other museum!`;
-                playTone(210, 'sawtooth', 0.16, 0, 0.1);
-              }
+              });
+              trayEl.appendChild(card);
             });
 
-            binsEl.appendChild(bin);
-          });
-        };
+            binsEl.innerHTML = '';
+            chosenMuseums.forEach(museum => {
+              const matchedItems = sortItems.filter(it => it.sorted && it.museumId === museum.id);
+              const bin = document.createElement('button');
+              bin.type = 'button';
+              bin.className = 'p-3 sm:p-3.5 rounded-2xl border-3 border-dashed border-indigo-400 hover:border-indigo-600 bg-slate-50 hover:bg-indigo-50/60 text-left flex flex-col justify-between transition shadow-sm';
+              bin.innerHTML = `
+                <div class="flex items-center gap-3 mb-2">
+                  <img src="${museum.image}" alt="${museum.name}" onerror="this.src='https://placehold.co/160x160/e2e8f0/334155?text=🏛️'" class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl object-cover shrink-0 border border-slate-200" />
+                  <div class="min-w-0">
+                    <div class="font-extrabold text-base sm:text-xl ${museum.textColor} leading-tight">${museum.name}</div>
+                    <div class="text-xs sm:text-sm font-bold ${museum.textColor} opacity-90 truncate">${museum.location}</div>
+                  </div>
+                </div>
+                <div class="flex flex-wrap gap-1 min-h-[26px]">
+                  ${matchedItems.length
+                    ? matchedItems.map(m => `<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs sm:text-sm font-extrabold">✅ ${m.title}</span>`).join('')
+                    : `<span class="text-xs sm:text-sm font-bold text-slate-500">Tap here to place selected <span class="text-amber-600">exhibit</span></span>`}
+                </div>
+              `;
 
-        renderSortBoard();
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-        return;
-      }
+              bin.addEventListener('click', async () => {
+                const activeItem = sortItems.find(it => it.uid === selectedUid && !it.sorted);
+                if (!activeItem) return;
 
-      const isExhibitQuestion = (questionMode === 'exhibit');
-      let correctMuseumId = '';
-      let choices = [];
+                if (activeItem.museumId === museum.id) {
+                  activeItem.sorted = true;
+                  playTone(587.33, 'triangle', 0.12, 0, 0.14);
+                  const nextUnsorted = sortItems.find(it => !it.sorted);
+                  selectedUid = nextUnsorted ? nextUnsorted.uid : null;
+                  renderSortBoard();
 
-      if (isExhibitQuestion) {
-        const exhibit = EXHIBITS[Math.floor(Math.random() * EXHIBITS.length)];
-        correctMuseumId = exhibit.museumId;
-        const correctMuseum = MUSEUMS.find(m => m.id === correctMuseumId);
-        const distractors = shuffleArray(MUSEUMS.filter(m => m.id !== correctMuseumId)).slice(0, 3);
-        choices = shuffleArray([correctMuseum, ...distractors]);
+                  if (!nextUnsorted) {
+                    feedbackEl.className = 'pt-2 border-t border-slate-100 text-center text-base sm:text-xl lg:text-2xl font-extrabold text-emerald-600 shrink-0';
+                    feedbackEl.innerHTML = highlightKeywords(`✅ All exhibits sorted! Moving ${rolledNumber} square${rolledNumber > 1 ? 's' : ''}...`);
+                    playTone(783.99, 'triangle', 0.2, 0.08, 0.16);
+                    await sleep(650);
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                    state.quizOpen = false;
+                    resolve();
+                  } else {
+                    feedbackEl.className = 'pt-2 border-t border-slate-100 text-center text-base sm:text-xl lg:text-2xl font-extrabold text-slate-800 shrink-0';
+                    feedbackEl.innerHTML = `✅ Great! <span class="text-amber-600">${activeItem.title}</span> <span class="text-rose-600">belongs to</span> <span class="${museum.textColor}">${museum.name}</span>!`;
+                  }
+                } else {
+                  feedbackEl.className = 'pt-2 border-t border-slate-100 text-center text-base sm:text-xl lg:text-2xl font-extrabold text-rose-600 shrink-0';
+                  feedbackEl.innerHTML = `❌ <span class="text-amber-600">${activeItem.title}</span> isn't in <span class="${museum.textColor}">${museum.name}</span> — try the other <span class="text-indigo-600">museum</span>!`;
+                  playTone(210, 'sawtooth', 0.16, 0, 0.1);
+                }
+              });
 
-        pillEl.textContent = '🖼️ Exhibit Question';
-        qTextEl.textContent = 'Which museum does this exhibit belong to?';
-        exhibitFrame.classList.remove('hidden');
-        exhibitImg.src = exhibit.image;
-        exhibitImg.onerror = () => {
-          exhibitImg.src = `https://placehold.co/600x360/e2e8f0/334155?text=${encodeURIComponent(exhibit.title)}`;
-        };
-        exhibitTitle.textContent = exhibit.title;
-      } else {
-        const targetMuseum = MUSEUMS[Math.floor(Math.random() * MUSEUMS.length)];
-        correctMuseumId = targetMuseum.id;
-        const distractors = shuffleArray(MUSEUMS.filter(m => m.id !== correctMuseumId)).slice(0, 3);
-        choices = shuffleArray([targetMuseum, ...distractors]);
+              binsEl.appendChild(bin);
+            });
+          };
 
-        pillEl.textContent = '🌍 City & Country Question';
-        qTextEl.textContent = `Which museum belongs to ${targetMuseum.location}?`;
-        exhibitFrame.classList.add('hidden');
-      }
-
-      choices.forEach(museum => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'quiz-choice-btn group text-left rounded-2xl border-2 border-slate-200 hover:border-indigo-500 bg-white hover:bg-indigo-50/60 p-2.5 transition shadow-sm flex flex-col overflow-hidden';
-
-        if (isExhibitQuestion) {
-          btn.innerHTML = `
-            <div class="flex items-center gap-2.5 py-1 px-1">
-              <span class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-base shrink-0">🏛️</span>
-              <div class="font-bold text-xs sm:text-sm text-slate-900 leading-tight group-hover:text-indigo-700">${museum.name}</div>
-            </div>
-          `;
-        } else {
-          btn.innerHTML = `
-            <img src="${museum.image}" alt="${museum.name}" onerror="this.src='https://placehold.co/320x180/e2e8f0/334155?text=${encodeURIComponent(museum.name)}'" class="w-full h-24 sm:h-28 rounded-xl object-cover mb-2 border border-slate-200" />
-            <div class="font-bold text-xs sm:text-sm text-slate-900 leading-tight group-hover:text-indigo-700 px-0.5">${museum.name}</div>
-          `;
+          renderSortBoard();
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+          return;
         }
 
-        btn.addEventListener('click', async () => {
-          if (museum.id === correctMuseumId) {
-            // Lock buttons and celebrate
-            document.querySelectorAll('.quiz-choice-btn').forEach(b => (b.disabled = true));
-            btn.className = 'quiz-choice-btn text-left rounded-2xl border-2 border-emerald-500 bg-emerald-50 p-2.5 shadow-md flex flex-col overflow-hidden';
-            feedbackEl.className = 'min-h-[28px] text-center text-xs sm:text-sm font-bold text-emerald-600';
-            feedbackEl.textContent = isExhibitQuestion
-              ? `✅ Correct! It belongs to ${museum.name}!`
-              : `✅ Correct! ${museum.name} is in ${museum.location}!`;
-            playTone(587.33, 'triangle', 0.14, 0, 0.15);
-            playTone(783.99, 'triangle', 0.2, 0.1, 0.16);
+        const isExhibitQuestion = (questionMode === 'exhibit');
+        let correctMuseumId = '';
+        let choices = [];
 
-            await sleep(750);
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-            state.quizOpen = false;
-            state.questionSolvedThisTurn = true;
-            updateUI();
+        if (isExhibitQuestion) {
+          const exhibit = EXHIBITS[Math.floor(Math.random() * EXHIBITS.length)];
+          correctMuseumId = exhibit.museumId;
+          const correctMuseum = MUSEUMS.find(m => m.id === correctMuseumId);
+          const distractors = shuffleArray(MUSEUMS.filter(m => m.id !== correctMuseumId)).slice(0, 3);
+          choices = shuffleArray([correctMuseum, ...distractors]);
 
-            // Automatically roll virtual dice or apply chosen physical roll
-            handleTurn(pendingManualRoll);
+          pillEl.textContent = '🖼️ Exhibit Question';
+          qTextEl.innerHTML = highlightKeywords('Which museum does this exhibit belong to?');
+          exhibitFrame.classList.remove('hidden');
+          exhibitImg.src = exhibit.image;
+          exhibitImg.onerror = () => {
+            exhibitImg.src = `https://placehold.co/600x360/e2e8f0/334155?text=${encodeURIComponent(exhibit.title)}`;
+          };
+          exhibitTitle.innerHTML = `<span class="text-amber-700">${exhibit.title}</span>`;
+        } else {
+          const targetMuseum = MUSEUMS[Math.floor(Math.random() * MUSEUMS.length)];
+          correctMuseumId = targetMuseum.id;
+          const distractors = shuffleArray(MUSEUMS.filter(m => m.id !== correctMuseumId)).slice(0, 3);
+          choices = shuffleArray([targetMuseum, ...distractors]);
+
+          pillEl.textContent = '🌍 City & Country Question';
+          qTextEl.innerHTML = `${highlightKeywords('Which museum belongs to')} <span class="${targetMuseum.textColor} px-2.5 py-0.5 rounded-xl border-2 ${targetMuseum.pillBg}">${targetMuseum.location}</span>?`;
+          exhibitFrame.classList.add('hidden');
+        }
+
+        choices.forEach(museum => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'quiz-choice-btn group text-left rounded-2xl border-3 border-slate-200 hover:border-indigo-500 bg-white hover:bg-indigo-50/60 p-3 sm:p-4 transition shadow-sm flex flex-col overflow-hidden';
+
+          if (isExhibitQuestion) {
+            btn.className = 'quiz-choice-btn group text-left rounded-2xl border-3 border-slate-200 hover:border-indigo-500 bg-white hover:bg-indigo-50/60 p-2 sm:p-3 transition shadow-sm flex flex-col overflow-hidden';
+            btn.innerHTML = `
+              <div class="flex items-center gap-3 px-1">
+                <span class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl ${museum.pillBg} border-2 ${museum.textColor} flex items-center justify-center text-lg sm:text-xl shrink-0">🏛️</span>
+                <div class="font-extrabold text-base sm:text-xl lg:text-2xl ${museum.textColor} leading-tight">${museum.name}</div>
+              </div>
+            `;
           } else {
-            // Gentle shake & let player try another option
-            btn.disabled = true;
-            btn.className = 'quiz-choice-btn text-left rounded-2xl border-2 border-rose-300 bg-rose-50/80 opacity-65 p-2.5 flex flex-col overflow-hidden';
-            feedbackEl.className = 'min-h-[28px] text-center text-xs sm:text-sm font-bold text-rose-600';
-            feedbackEl.textContent = `❌ Not ${museum.name} — try another museum!`;
-            playTone(210, 'sawtooth', 0.16, 0, 0.1);
+            btn.innerHTML = `
+              <img src="${museum.image}" alt="${museum.name}" onerror="this.src='https://placehold.co/480x280/e2e8f0/334155?text=${encodeURIComponent(museum.name)}'" class="w-full h-[18vh] sm:h-[21vh] rounded-xl object-cover mb-2 border border-slate-200" />
+              <div class="font-extrabold text-base sm:text-xl lg:text-2xl ${museum.textColor} leading-tight px-1">${museum.name}</div>
+            `;
           }
+
+          btn.addEventListener('click', async () => {
+            if (museum.id === correctMuseumId) {
+              document.querySelectorAll('.quiz-choice-btn').forEach(b => (b.disabled = true));
+              btn.className = 'quiz-choice-btn text-left rounded-2xl border-4 border-emerald-500 bg-emerald-50 p-3 sm:p-4 shadow-md flex flex-col overflow-hidden';
+              feedbackEl.className = 'pt-2 border-t border-slate-100 text-center text-base sm:text-xl lg:text-2xl font-extrabold text-slate-800 shrink-0';
+              feedbackEl.innerHTML = isExhibitQuestion
+                ? `✅ Correct! It <span class="text-rose-600">belongs to</span> <span class="${museum.textColor}">${museum.name}</span>! Moving ${rolledNumber} square${rolledNumber > 1 ? 's' : ''}...`
+                : `✅ Correct! <span class="${museum.textColor}">${museum.name}</span> is in <span class="${museum.textColor}">${museum.location}</span>!`;
+              playTone(587.33, 'triangle', 0.14, 0, 0.15);
+              playTone(783.99, 'triangle', 0.2, 0.1, 0.16);
+
+              await sleep(650);
+              modal.classList.add('hidden');
+              modal.classList.remove('flex');
+              state.quizOpen = false;
+              resolve();
+            } else {
+              btn.disabled = true;
+              btn.className = 'quiz-choice-btn text-left rounded-2xl border-3 border-rose-300 bg-rose-50/80 opacity-65 p-3 sm:p-4 flex flex-col overflow-hidden';
+              feedbackEl.className = 'pt-2 border-t border-slate-100 text-center text-base sm:text-xl lg:text-2xl font-extrabold text-slate-800 shrink-0';
+              feedbackEl.innerHTML = `❌ Not <span class="${museum.textColor}">${museum.name}</span> — try another <span class="text-indigo-600">museum</span>!`;
+              playTone(210, 'sawtooth', 0.16, 0, 0.1);
+            }
+          });
+
+          optionsGrid.appendChild(btn);
         });
 
-        optionsGrid.appendChild(btn);
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
       });
-
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
     }
 
-    // Gatekeeper before a human player can roll virtual dice or submit a physical roll
+    // Trigger a Human Player's Turn: Rolls 3D Dice FIRST, then asks the question!
     function attemptPlayerTurn(manualRoll = null) {
       if (state.isAnimating || state.gameOver || state.quizOpen) return;
       const player = state.players[state.currentPlayerIndex];
       if (!player || player.isAI) return;
 
-      if (!state.questionSolvedThisTurn) {
-        promptTurnQuestion(player, manualRoll);
-        return;
-      }
-
       handleTurn(manualRoll);
     }
 
-    // Core Turn Execution (supports both random Virtual roll and chosen Physical roll 1..6)
+    // Core Turn Execution: 1) Roll 3D Dice on Screen -> 2) Pop Up Question -> 3) Move Token
     async function handleTurn(manualRoll = null) {
       if (state.isAnimating || state.gameOver) return;
       state.isAnimating = true;
@@ -1323,31 +1467,28 @@
       const diceEl = document.getElementById('dice-display');
       const statusText = document.getElementById('turn-status-text');
       const isManual = typeof manualRoll === 'number' && manualRoll >= 1 && manualRoll <= 6;
+      const roll = isManual ? manualRoll : (Math.floor(Math.random() * 6) + 1);
 
       sfx.dice();
 
       if (isManual) {
-        statusText.textContent = `Physical dice: ${manualRoll}!`;
-        diceEl.classList.add('dice-rolling');
-        renderDiceFace(manualRoll);
-        await sleep(260);
-        diceEl.classList.remove('dice-rolling');
+        statusText.textContent = `Physical dice: ${roll}!`;
+        renderDiceFace(roll);
+        await rollCenter3DDice(player, roll, true);
       } else {
-        statusText.textContent = 'Rolling dice...';
-        diceEl.classList.add('dice-rolling');
-        // Animate rapid dice face changes
-        for (let i = 0; i < 7; i++) {
-          renderDiceFace(Math.floor(Math.random() * 6) + 1);
-          await sleep(65);
-        }
-        diceEl.classList.remove('dice-rolling');
+        statusText.textContent = 'Rolling 3D dice...';
+        await rollCenter3DDice(player, roll, false);
+        renderDiceFace(roll);
       }
 
-      const roll = isManual ? manualRoll : (Math.floor(Math.random() * 6) + 1);
-      renderDiceFace(roll);
+      // Show Question AFTER the 3D dice has rolled on screen
+      if (!player.isAI) {
+        statusText.textContent = `Rolled ${roll}! Answer the question to move...`;
+        await promptTurnQuestion(player, roll);
+      }
 
       statusText.textContent = isManual ? `Physical roll: ${roll}!` : `Rolled a ${roll}!`;
-      showToast(`${player.theme.emoji} ${player.name} ${isManual ? 'entered' : 'rolled'} a ${roll}!`);
+      showToast(`${player.theme.emoji} ${player.name} moves ${roll}!`);
 
       // Step-by-step forward movement + bounce back if exceeding 100
       let remaining = roll;
@@ -1430,13 +1571,12 @@
         return;
       }
 
-      // Advance to Next Player & Require a Fresh Question for the Next Human Turn
+      // Advance to Next Player (Wait for next player to click Roll!)
       state.currentPlayerIndex = (state.currentPlayerIndex + 1) % state.players.length;
-      state.questionSolvedThisTurn = false;
       const nextPlayer = state.players[state.currentPlayerIndex];
       document.getElementById('turn-status-text').textContent = nextPlayer.isAI
         ? 'AI thinking...'
-        : 'Answer a museum question before rolling!';
+        : (state.diceMode === 'physical' ? 'Roll your real dice & tap 1–6!' : 'Click Roll 🎲 to roll!');
 
       state.isAnimating = false;
       updateUI();
@@ -1444,9 +1584,6 @@
       if (nextPlayer.isAI && !state.gameOver) {
         await sleep(750);
         handleTurn();
-      } else if (!nextPlayer.isAI && !state.gameOver) {
-        await sleep(450);
-        promptTurnQuestion(nextPlayer, null);
       }
     }
 
@@ -1467,8 +1604,8 @@
 
       for (let i = 0; i < count; i++) {
         const theme = PLAYER_THEMES[i];
-        const defaultIsAI = (i > 0); // Player 1 Human, Players 2-5 AI Bots by default (toggleable)
-        const defaultName = defaultIsAI ? `${theme.name} Bot` : theme.name;
+        const defaultIsAI = false; // All players are manual/human by default so no turn rolls automatically
+        const defaultName = theme.name;
 
         const row = document.createElement('div');
         row.className = 'flex items-center gap-2.5 p-2 rounded-2xl bg-slate-50 border border-slate-200';
@@ -1561,6 +1698,7 @@
     // Wire Up Event Listeners on Load
     window.addEventListener('DOMContentLoaded', () => {
       renderBoardGrid();
+      initCenter3DCube();
       buildPhysicalDiceKeypad();
       renderSetupPlayerRows(state.setupCount);
       setDiceMode('virtual');
@@ -1652,6 +1790,41 @@
         document.getElementById('sound-icon').textContent = state.soundEnabled ? '🔊' : '🔇';
         document.getElementById('sound-label').textContent = state.soundEnabled ? 'Sound ON' : 'Sound OFF';
       });
+
+      // Fullscreen Toggle
+      const fullscreenBtn = document.getElementById('toggle-fullscreen-btn');
+      const fullscreenLabel = document.getElementById('fullscreen-label');
+      const fullscreenIcon = document.getElementById('fullscreen-icon');
+
+      function updateFullscreenButton() {
+        const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+        fullscreenIcon.textContent = isFs ? '🗗' : '⛶';
+        fullscreenLabel.textContent = isFs ? 'Exit Fullscreen' : 'Fullscreen';
+      }
+
+      fullscreenBtn.addEventListener('click', async () => {
+        try {
+          if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+            if (document.documentElement.requestFullscreen) {
+              await document.documentElement.requestFullscreen();
+            } else if (document.documentElement.webkitRequestFullscreen) {
+              document.documentElement.webkitRequestFullscreen();
+            }
+          } else {
+            if (document.exitFullscreen) {
+              await document.exitFullscreen();
+            } else if (document.webkitExitFullscreen) {
+              document.webkitExitFullscreen();
+            }
+          }
+        } catch (err) {
+          showToast('Fullscreen blocked by browser frame — use browser fullscreen (F11)');
+        }
+        updateFullscreenButton();
+      });
+
+      document.addEventListener('fullscreenchange', updateFullscreenButton);
+      document.addEventListener('webkitfullscreenchange', updateFullscreenButton);
 
       // Tile 76 Rule Selector
       document.querySelectorAll('.t76-btn').forEach(btn => {
