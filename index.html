@@ -118,7 +118,7 @@
 
     <div class="flex flex-wrap items-center gap-2">
       <button id="toggle-grid-btn" type="button" class="px-3 py-2 rounded-xl text-xs font-bold bg-white border border-slate-200 shadow-sm hover:bg-slate-50 text-slate-700 flex items-center gap-1.5 transition">
-        <span>#️⃣</span> <span id="grid-btn-label">Grid: ON</span>
+        <span>#️⃣</span> <span id="grid-btn-label">Grid: OFF</span>
       </button>
       <button id="toggle-paths-btn" type="button" class="px-3 py-2 rounded-xl text-xs font-bold bg-white border border-slate-200 shadow-sm hover:bg-slate-50 text-slate-700 flex items-center gap-1.5 transition">
         <span>🪜</span> <span id="paths-btn-label">Paths: OFF</span>
@@ -153,7 +153,7 @@
         <!-- Playable Grid Area (Adjustable via Calibration Sliders) -->
         <div id="playable-area" class="absolute inset-0" style="top: 0%; bottom: 0%; left: 0%; right: 0%;">
           <!-- 10x10 Numbered Grid Overlay -->
-          <div id="grid-overlay" class="absolute inset-0 grid grid-cols-10 grid-rows-10 pointer-events-none transition-opacity duration-200"></div>
+          <div id="grid-overlay" style="opacity: 0;" class="absolute inset-0 grid grid-cols-10 grid-rows-10 pointer-events-none transition-opacity duration-200"></div>
 
           <!-- SVG Connectors Overlay for Snakes & Ladders -->
           <svg id="connectors-svg" viewBox="0 0 100 100" preserveAspectRatio="none" class="absolute inset-0 w-full h-full pointer-events-none hidden"></svg>
@@ -638,7 +638,7 @@
       isAnimating: false,
       gameOver: false,
       soundEnabled: true,
-      showGridOverlay: true,
+      showGridOverlay: false,
       showConnectors: false,
       exactRoll: true,
       bonusOnSix: false,
